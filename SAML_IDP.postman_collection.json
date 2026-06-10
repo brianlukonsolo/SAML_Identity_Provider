@@ -1,0 +1,143 @@
+{
+  "info": {
+    "name": "SAML IDP (canned response relay)",
+    "description": "Tests for the simple SAML IDP. /sso receives a form-POST AuthnRequest, picks the destination (ACS_OVERRIDE if set, else the ACS URL / Issuer parsed from the SAMLRequest), and returns an auto-submitting HTML form that POSTs the canned SAMLResponse + echoed RelayState.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "saml_request_post",
+      "value": "PHNhbWxwOkF1dGhuUmVxdWVzdCB4bWxuczpzYW1scD0idXJuOm9hc2lzOm5hbWVzOnRjOlNBTUw6Mi4wOnByb3RvY29sIiB4bWxuczpzYW1sPSJ1cm46b2FzaXM6bmFtZXM6dGM6U0FNTDoyLjA6YXNzZXJ0aW9uIiBJRD0iX2FhYTExMTIyMjMzMzQ0NDU1NTY2IiBWZXJzaW9uPSIyLjAiIElzc3VlSW5zdGFudD0iMjAyNi0wNi0xMFQxMjowMDowMFoiIFByb3RvY29sQmluZGluZz0idXJuOm9hc2lzOm5hbWVzOnRjOlNBTUw6Mi4wOmJpbmRpbmdzOkhUVFAtUE9TVCIgQXNzZXJ0aW9uQ29uc3VtZXJTZXJ2aWNlVVJMPSJodHRwczovL3NwLmV4YW1wbGUuY29tL2FjcyI+PHNhbWw6SXNzdWVyPmh0dHBzOi8vc3AuZXhhbXBsZS5jb20vbWV0YWRhdGE8L3NhbWw6SXNzdWVyPjwvc2FtbHA6QXV0aG5SZXF1ZXN0Pg==",
+      "description": "POST-binding AuthnRequest (plain base64) with AssertionConsumerServiceURL=https://sp.example.com/acs"
+    },
+    {
+      "key": "relay_state",
+      "value": "test-relay-state-12345"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/healthz",
+          "host": ["{{base_url}}"],
+          "path": ["healthz"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('body is ok', () => pm.expect(pm.response.text()).to.eql('ok'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "SSO - POST binding (destination parsed from request)",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "SAMLRequest", "value": "{{saml_request_post}}", "type": "text" },
+            { "key": "RelayState", "value": "{{relay_state}}", "type": "text" }
+          ]
+        },
+        "url": {
+          "raw": "{{base_url}}/sso",
+          "host": ["{{base_url}}"],
+          "path": ["sso"]
+        },
+        "description": "Standard SP-initiated flow. The app inflates/parses the SAMLRequest and posts the canned response to its ACS URL."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.text();",
+              "pm.test('returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('auto-submits to parsed ACS', () => pm.expect(body).to.include('action=\"https://sp.example.com/acs\"'));",
+              "pm.test('includes SAMLResponse field', () => pm.expect(body).to.include('name=\"SAMLResponse\"'));",
+              "pm.test('echoes RelayState', () => pm.expect(body).to.include(pm.variables.get('relay_state')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "SSO - GET binding (query params)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/sso?SAMLRequest={{saml_request_post}}&RelayState={{relay_state}}",
+          "host": ["{{base_url}}"],
+          "path": ["sso"],
+          "query": [
+            { "key": "SAMLRequest", "value": "{{saml_request_post}}" },
+            { "key": "RelayState", "value": "{{relay_state}}" }
+          ]
+        },
+        "description": "Same flow over GET. Works whether the SAMLRequest is plain base64 (POST style) or base64+DEFLATE (Redirect style)."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('includes SAMLResponse field', () => pm.expect(pm.response.text()).to.include('name=\"SAMLResponse\"'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "SSO - no SAMLRequest (needs ACS_OVERRIDE)",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "RelayState", "value": "{{relay_state}}", "type": "text" }
+          ]
+        },
+        "url": {
+          "raw": "{{base_url}}/sso",
+          "host": ["{{base_url}}"],
+          "path": ["sso"]
+        },
+        "description": "With no SAMLRequest and no ACS_OVERRIDE the app returns 400. If ACS_OVERRIDE is set in docker-compose, this returns the auto-submit form instead."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// 400 when ACS_OVERRIDE is empty; 200 when it is configured.",
+              "pm.test('400 (no override) or 200 (override set)', () => pm.expect([200, 400]).to.include(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

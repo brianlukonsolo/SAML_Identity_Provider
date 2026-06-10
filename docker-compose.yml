@@ -1,0 +1,18 @@
+services:
+  saml-idp:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      # Path inside the container to the base64 SAMLResponse file.
+      RESPONSE_FILE: /config/saml_response.b64
+      # Optional: always POST to this ACS URL. Leave empty to parse the
+      # destination from the inbound SAMLRequest (ACS URL, else Issuer).
+      ACS_OVERRIDE: ""
+    volumes:
+      - ./config:/config
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/healthz')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
