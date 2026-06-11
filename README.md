@@ -26,6 +26,7 @@
 | 📄 [`config/saml_response.b64`](config/saml_response.b64) | 👈 **Your base64 SAMLResponse goes here** |
 | 🧪 [`tests/test_main.py`](tests/test_main.py) | Pytest suite (20 tests) |
 | 📮 [`SAML_IDP.postman_collection.json`](SAML_IDP.postman_collection.json) | Ready-to-import Postman tests |
+| 🌙 [`SAML_IDP.insomnia_collection.json`](SAML_IDP.insomnia_collection.json) | Ready-to-import Insomnia tests |
 | 📋 [`requirements.txt`](requirements.txt) / [`requirements-dev.txt`](requirements-dev.txt) | Runtime / dev dependencies |
 
 ---
@@ -95,9 +96,9 @@ pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-### 📮 With Postman
+### 📮 With Postman or 🌙 Insomnia
 
-Import [`SAML_IDP.postman_collection.json`](SAML_IDP.postman_collection.json) and run the collection. It ships with:
+Import [`SAML_IDP.postman_collection.json`](SAML_IDP.postman_collection.json) **or** [`SAML_IDP.insomnia_collection.json`](SAML_IDP.insomnia_collection.json) and run the collection. Both ship with the same requests and a ready-to-use sample `SAMLRequest`:
 
 - 💚 **Health check** — `GET /healthz`
 - 📨 **SSO POST binding** — destination parsed from the request

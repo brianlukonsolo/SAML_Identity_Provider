@@ -70,6 +70,19 @@ def test_decode_handles_leading_whitespace():
     assert main.decode_saml_request(b64_post(xml)).lstrip().startswith(b"<")
 
 
+def test_decode_tolerates_plus_decoded_as_space():
+    # In a URL query string '+' becomes ' '; the decoder must restore it.
+    mangled = b64_post(AUTHN_WITH_ACS).replace("+", " ")
+    out = main.decode_saml_request(mangled)
+    assert b"AuthnRequest" in out
+
+
+def test_decode_tolerates_missing_padding():
+    stripped = b64_post(AUTHN_WITH_ACS).rstrip("=")
+    out = main.decode_saml_request(stripped)
+    assert b"AuthnRequest" in out
+
+
 # ---------- parse_destination ----------
 
 def test_parse_destination_prefers_acs_url():

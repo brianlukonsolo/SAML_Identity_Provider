@@ -1,0 +1,97 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_source": "saml-idp.manual",
+  "__export_date": "2026-06-11T00:00:00.000Z",
+  "resources": [
+    {
+      "_id": "wrk_saml_idp",
+      "_type": "workspace",
+      "parentId": null,
+      "name": "SAML IDP (canned response relay)",
+      "description": "Tests for the simple SAML IDP. /sso receives a form-POST AuthnRequest, picks the destination (ACS_OVERRIDE if set, else the ACS URL / Issuer parsed from the SAMLRequest), and returns an auto-submitting HTML form that POSTs the canned SAMLResponse + echoed RelayState.",
+      "scope": "collection"
+    },
+    {
+      "_id": "env_base",
+      "_type": "environment",
+      "parentId": "wrk_saml_idp",
+      "name": "Base Environment",
+      "data": {
+        "base_url": "http://localhost:8080",
+        "saml_request_post": "PHNhbWxwOkF1dGhuUmVxdWVzdCB4bWxuczpzYW1scD0idXJuOm9hc2lzOm5hbWVzOnRjOlNBTUw6Mi4wOnByb3RvY29sIiB4bWxuczpzYW1sPSJ1cm46b2FzaXM6bmFtZXM6dGM6U0FNTDoyLjA6YXNzZXJ0aW9uIiBJRD0iX2FhYTExMTIyMjMzMzQ0NDU1NTY2IiBWZXJzaW9uPSIyLjAiIElzc3VlSW5zdGFudD0iMjAyNi0wNi0xMFQxMjowMDowMFoiIFByb3RvY29sQmluZGluZz0idXJuOm9hc2lzOm5hbWVzOnRjOlNBTUw6Mi4wOmJpbmRpbmdzOkhUVFAtUE9TVCIgQXNzZXJ0aW9uQ29uc3VtZXJTZXJ2aWNlVVJMPSJodHRwczovL3NwLmV4YW1wbGUuY29tL2FjcyI+PHNhbWw6SXNzdWVyPmh0dHBzOi8vc3AuZXhhbXBsZS5jb20vbWV0YWRhdGE8L3NhbWw6SXNzdWVyPjwvc2FtbHA6QXV0aG5SZXF1ZXN0Pg==",
+        "relay_state": "test-relay-state-12345"
+      },
+      "metaSortKey": 1
+    },
+    {
+      "_id": "req_health",
+      "_type": "request",
+      "parentId": "wrk_saml_idp",
+      "name": "Health check",
+      "method": "GET",
+      "url": "{{ _.base_url }}/healthz",
+      "body": {},
+      "headers": [],
+      "parameters": [],
+      "metaSortKey": -100
+    },
+    {
+      "_id": "req_sso_post",
+      "_type": "request",
+      "parentId": "wrk_saml_idp",
+      "name": "SSO - POST binding (destination parsed from request)",
+      "description": "Standard SP-initiated flow. The app parses the SAMLRequest and posts the canned response to its ACS URL.",
+      "method": "POST",
+      "url": "{{ _.base_url }}/sso",
+      "body": {
+        "mimeType": "application/x-www-form-urlencoded",
+        "params": [
+          { "name": "SAMLRequest", "value": "{{ _.saml_request_post }}" },
+          { "name": "RelayState", "value": "{{ _.relay_state }}" }
+        ]
+      },
+      "headers": [
+        { "name": "Content-Type", "value": "application/x-www-form-urlencoded" }
+      ],
+      "parameters": [],
+      "metaSortKey": -90
+    },
+    {
+      "_id": "req_sso_get",
+      "_type": "request",
+      "parentId": "wrk_saml_idp",
+      "name": "SSO - GET binding (query params)",
+      "description": "Same flow over GET. Insomnia URL-encodes the query values, and the server also tolerates URL-mangled base64.",
+      "method": "GET",
+      "url": "{{ _.base_url }}/sso",
+      "body": {},
+      "headers": [],
+      "parameters": [
+        { "name": "SAMLRequest", "value": "{{ _.saml_request_post }}" },
+        { "name": "RelayState", "value": "{{ _.relay_state }}" }
+      ],
+      "metaSortKey": -80
+    },
+    {
+      "_id": "req_sso_no_request",
+      "_type": "request",
+      "parentId": "wrk_saml_idp",
+      "name": "SSO - no SAMLRequest (needs ACS_OVERRIDE)",
+      "description": "With no SAMLRequest and no ACS_OVERRIDE the app returns 400. If ACS_OVERRIDE is set, it returns the auto-submit form instead.",
+      "method": "POST",
+      "url": "{{ _.base_url }}/sso",
+      "body": {
+        "mimeType": "application/x-www-form-urlencoded",
+        "params": [
+          { "name": "RelayState", "value": "{{ _.relay_state }}" }
+        ]
+      },
+      "headers": [
+        { "name": "Content-Type", "value": "application/x-www-form-urlencoded" }
+      ],
+      "parameters": [],
+      "metaSortKey": -70
+    }
+  ]
+}

@@ -21,8 +21,16 @@ SAML_ASSERTION = "urn:oasis:names:tc:SAML:2.0:assertion"
 
 def decode_saml_request(raw: str) -> bytes:
     """Decode a SAMLRequest. Handles HTTP-POST (plain base64) and
-    HTTP-Redirect (base64 + raw DEFLATE) bindings."""
-    data = base64.b64decode(raw)
+    HTTP-Redirect (base64 + raw DEFLATE) bindings.
+
+    Tolerates URL-mangled base64: in a query string a literal '+' decodes to
+    a space, and padding is sometimes dropped — restore both before decoding.
+    """
+    s = raw.strip().replace(" ", "+")
+    pad = len(s) % 4
+    if pad:
+        s += "=" * (4 - pad)
+    data = base64.b64decode(s)
     # POST binding: already XML. Redirect binding: raw-deflated.
     if data.lstrip().startswith(b"<"):
         return data
