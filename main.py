@@ -1,10 +1,14 @@
 import base64
-import html
 import os
-import zlib
+import sys
 from xml.etree import ElementTree as ET
 
 from flask import Flask, request, Response
+
+# Make the bundled standalone library importable without installation.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+
+from samlkit import autopost_form, parse_destination  # noqa: E402
 
 app = Flask(__name__)
 
@@ -15,67 +19,10 @@ RESPONSE_FILE = os.environ.get("RESPONSE_FILE", "/config/saml_response.b64")
 # If set, always POST the response here and ignore the inbound request's ACS.
 ACS_OVERRIDE = os.environ.get("ACS_OVERRIDE", "").strip()
 
-SAML_PROTO = "urn:oasis:names:tc:SAML:2.0:protocol"
-SAML_ASSERTION = "urn:oasis:names:tc:SAML:2.0:assertion"
-
-
-def decode_saml_request(raw: str) -> bytes:
-    """Decode a SAMLRequest. Handles HTTP-POST (plain base64) and
-    HTTP-Redirect (base64 + raw DEFLATE) bindings.
-
-    Tolerates URL-mangled base64: in a query string a literal '+' decodes to
-    a space, and padding is sometimes dropped — restore both before decoding.
-    """
-    s = raw.strip().replace(" ", "+")
-    pad = len(s) % 4
-    if pad:
-        s += "=" * (4 - pad)
-    data = base64.b64decode(s)
-    # POST binding: already XML. Redirect binding: raw-deflated.
-    if data.lstrip().startswith(b"<"):
-        return data
-    try:
-        return zlib.decompress(data, -15)
-    except zlib.error:
-        return data
-
-
-def parse_destination(saml_request: str) -> str:
-    """Pull the ACS URL from the AuthnRequest, falling back to the Issuer."""
-    xml = decode_saml_request(saml_request)
-    root = ET.fromstring(xml)
-    acs = root.get("AssertionConsumerServiceURL")
-    if acs:
-        return acs
-    issuer = root.find(f"{{{SAML_ASSERTION}}}Issuer")
-    if issuer is not None and issuer.text:
-        return issuer.text.strip()
-    raise ValueError("no AssertionConsumerServiceURL or Issuer in SAMLRequest")
-
 
 def read_saml_response() -> str:
     with open(RESPONSE_FILE, "r", encoding="utf-8") as fh:
         return fh.read().strip()
-
-
-def autopost_form(destination: str, saml_response: str, relay_state: str) -> str:
-    fields = [("SAMLResponse", saml_response)]
-    if relay_state is not None:
-        fields.append(("RelayState", relay_state))
-    inputs = "\n".join(
-        f'    <input type="hidden" name="{html.escape(n)}" '
-        f'value="{html.escape(v)}"/>'
-        for n, v in fields
-    )
-    return f"""<!DOCTYPE html>
-<html>
-<body onload="document.forms[0].submit()">
-  <form method="POST" action="{html.escape(destination)}">
-{inputs}
-    <noscript><button type="submit">Continue</button></noscript>
-  </form>
-</body>
-</html>"""
 
 
 @app.route("/sso", methods=["GET", "POST"])
