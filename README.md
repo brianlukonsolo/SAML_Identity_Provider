@@ -129,7 +129,3 @@ Import [`SAML_IDP.postman_collection.json`](SAML_IDP.postman_collection.json) **
 ---
 
 Made for fast, friction-free SAML POST-binding testing. 🧰💙
-
-curl --fail-with-body -sS 'http://localhost:8080/generate?format=xml' -H 'Content-Type: application/json' --data-raw '{"profile":"adfs","issuer":"http://adfs.example.test/adfs/services/trust","audience":"https://sp.example.test/metadata","acs_url":"https://sp.example.test/acs","in_response_to":"_request123","name_id":"alice@example.test","sign_assertion":true,"sign_response":false,"ds_prefix":true,"attributes":[{"name":"urn:example:email","values":["alice@example.test"]},{"name":"urn:example:roles","values":["Reader","Editor"]}]}'
-
-curl --fail-with-body -sS 'http://localhost:8080/generate?format=xml' -H 'Content-Type: application/json' --data-raw '{"profile":"dual","issuer":"https://idp.example.test/metadata","audience":"https://sp.example.test/metadata","acs_url":"https://sp.example.test/acs","in_response_to":"_request123","name_id":"alice@example.test","sign_assertion":true,"sign_response":true,"ds_prefix":true,"inclusive_namespaces":{"signed_info":["saml","samlp","xs","xsi"],"reference":["saml","samlp","xs","xsi"]},"attributes":[{"name":"urn:example:roles","values":["Admin","Developer"]},{"name":"urn:example:active","type":"boolean","values":[true]},{"name":"urn:example:level","type":"integer","values":[7]}]}'
