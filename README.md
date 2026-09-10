@@ -12,7 +12,8 @@
 - 🎯 **Smart destination** — uses `ACS_OVERRIDE` if set, otherwise parses the ACS URL (then `Issuer`) from the inbound request.
 - 🪪 **RelayState echo** — whatever the SP sends comes right back.
 - 🐳 **100% containerized** — no scripts on the host. Ever.
-- ✅ **20 unit tests** — robust and CI-friendly.
+- ✅ **37 unit tests** — robust and CI-friendly.
+- 📚 **Reusable core** — all SAML/XML plumbing lives in [`lib/`](lib/) as the standalone `samlkit` package.
 
 ---
 
@@ -20,11 +21,13 @@
 
 | File | Purpose |
 |------|---------|
-| 🐍 [`main.py`](main.py) | The Flask IDP app (`/sso`, `/healthz`) |
+| 🐍 [`main.py`](main.py) | The Flask IDP app (`/sso`, `/healthz`) — thin HTTP layer over `samlkit` |
+| 📚 [`lib/`](lib/) | **`samlkit`** — standalone, dependency-free SAML toolkit (bindings codec, AuthnRequest parsing, autopost form). Reusable in any project: copy the folder or `pip install ./lib`. See [`lib/README.md`](lib/README.md). |
+| 🧪 [`lib/tests/`](lib/tests/) | samlkit unit tests (26 tests, self-contained) |
 | 📦 [`Dockerfile`](Dockerfile) | Slim Python image, served by gunicorn |
 | 🧱 [`docker-compose.yml`](docker-compose.yml) | App service + test service |
 | 📄 [`config/saml_response.b64`](config/saml_response.b64) | 👈 **Your base64 SAMLResponse goes here** |
-| 🧪 [`tests/test_main.py`](tests/test_main.py) | Pytest suite (20 tests) |
+| 🧪 [`tests/test_main.py`](tests/test_main.py) | Flask endpoint tests (11 tests) |
 | 📮 [`SAML_IDP.postman_collection.json`](SAML_IDP.postman_collection.json) | Ready-to-import Postman tests |
 | 🌙 [`SAML_IDP.insomnia_collection.json`](SAML_IDP.insomnia_collection.json) | Ready-to-import Insomnia tests |
 | 📋 [`requirements.txt`](requirements.txt) / [`requirements-dev.txt`](requirements-dev.txt) | Runtime / dev dependencies |
